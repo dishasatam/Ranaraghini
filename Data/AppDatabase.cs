@@ -1,4 +1,4 @@
-﻿using SQLite;
+using SQLite;
 using Ranaraghini.Models;
 
 namespace Ranaraghini.Data;
@@ -11,21 +11,22 @@ public class AppDatabase
     {
         _database = new SQLiteAsyncConnection(dbPath);
 
-        // CREATE TABLES
-
-        _database.CreateTableAsync<EmergencyContact>().Wait();
-
-        _database.CreateTableAsync<AlertHistory>().Wait();
-
-        _database.CreateTableAsync<UserAccount>().Wait();
-
-        _database.CreateTableAsync<LiveLocation>().Wait();
-
-        _database.CreateTableAsync<LoginHistory>().Wait();
-
-        _database.CreateTableAsync<SmsHistory>().Wait();
-
-        _database.CreateTableAsync<CallHistory>().Wait();
+        // CREATE TABLES SYNCHRONOUSLY TO PREVENT DEADLOCK ON UI THREAD
+        try
+        {
+            using var syncConnection = new SQLiteConnection(dbPath);
+            syncConnection.CreateTable<EmergencyContact>();
+            syncConnection.CreateTable<AlertHistory>();
+            syncConnection.CreateTable<UserAccount>();
+            syncConnection.CreateTable<LiveLocation>();
+            syncConnection.CreateTable<LoginHistory>();
+            syncConnection.CreateTable<SmsHistory>();
+            syncConnection.CreateTable<CallHistory>();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"DB Init error: {ex.Message}");
+        }
     }
 
     // =========================================
@@ -78,6 +79,19 @@ public class AppDatabase
             AlertHistory alert)
     {
         return _database.InsertAsync(alert);
+    }
+
+    public Task<int>
+        ClearAlertsAsync()
+    {
+        return _database.DeleteAllAsync<AlertHistory>();
+    }
+
+    public Task<int>
+        DeleteAlertAsync(
+            AlertHistory alert)
+    {
+        return _database.DeleteAsync(alert);
     }
 
     // =========================================

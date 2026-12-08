@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using Ranaraghini.Data;
 using Ranaraghini.Services;
 using Plugin.Maui.Audio;
@@ -27,13 +27,11 @@ namespace Ranaraghini
             // =========================
             // BLAZOR
             // =========================
-
             builder.Services.AddMauiBlazorWebView();
 
             // =========================
             // DATABASE
             // =========================
-
             string dbPath = Path.Combine(
                 FileSystem.AppDataDirectory,
                 "ranaraghini.db");
@@ -48,19 +46,23 @@ namespace Ranaraghini
             // =========================
             builder.Services.AddSingleton<FirebaseService>();
             builder.Services.AddSingleton<LocationService>();
-            builder.Services.AddSingleton<SosService>();
             builder.Services.AddSingleton<ApiSmsService>();
             builder.Services.AddSingleton<PermissionService>();
             builder.Services.AddSingleton<SessionService>();
             builder.Services.AddSingleton(AudioManager.Current);
+
 #if ANDROID
             builder.Services.AddSingleton<ICallService, AndroidCallService>();
-
-            // ANDROID SMS SERVICE
-
             builder.Services.AddSingleton<AndroidSmsService>();
-
+            builder.Services.AddSingleton<IAudioRecordService, AndroidAudioRecordService>();
+#else
+            builder.Services.AddSingleton<ICallService, DefaultCallService>();
+            builder.Services.AddSingleton<IAudioRecordService, DefaultAudioRecordService>();
 #endif
+
+            builder.Services.AddSingleton<VoiceMessageService>();
+            builder.Services.AddSingleton<SosService>();
+            builder.Services.AddSingleton<ShakeDetectionService>();
 
 #if DEBUG
             builder.Services.AddBlazorWebViewDeveloperTools();

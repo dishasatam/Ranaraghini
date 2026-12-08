@@ -1,4 +1,4 @@
-﻿using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.ApplicationModel;
 
 namespace Ranaraghini.Services;
 
@@ -8,23 +8,22 @@ public class PermissionService
     {
         try
         {
-            var location =
-                await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
+            var locationStatus = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
+            var phoneStatus = await Permissions.RequestAsync<Permissions.Phone>();
+            var micStatus = await Permissions.RequestAsync<Permissions.Microphone>();
+            var smsStatus = await Permissions.RequestAsync<Permissions.Sms>();
 
-            var phone =
-                await Permissions.RequestAsync<Permissions.Phone>();
-
-            await Application.Current.MainPage.DisplayAlert(
-                "Permission Status",
-                $"Location: {location}\nPhone: {phone}",
+            await AlertHelper.ShowAlertAsync(
+                "Safety Permissions",
+                $"Permissions Configured:\n• Location: {locationStatus}\n• Phone: {phoneStatus}\n• Microphone: {micStatus}\n• SMS: {smsStatus}",
                 "OK");
 
             return true;
         }
         catch (Exception ex)
         {
-            await Application.Current.MainPage.DisplayAlert(
-                "Permission Exception",
+            await AlertHelper.ShowAlertAsync(
+                "Permission Error",
                 ex.Message,
                 "OK");
 

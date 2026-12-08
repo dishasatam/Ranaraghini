@@ -1,65 +1,166 @@
-﻿.feature-page {
-    min-height: 100vh;
-    background: linear-gradient( 135deg, #ff0844, #ffb199);
+.siren-container {
+    min-height: 85vh;
     display: flex;
-    justify-content: center;
     align-items: center;
-    padding: 20px;
+    justify-content: center;
+    padding: 24px;
 }
 
-.feature-card {
+.siren-card {
     width: 100%;
-    max-width: 430px;
-    background: rgba(255,255,255,0.15);
-    backdrop-filter: blur(18px);
-    border-radius: 30px;
-    padding: 45px 30px;
+    max-width: 480px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 28px;
+    padding: 40px 30px;
     text-align: center;
-    box-shadow: 0 10px 45px rgba(0,0,0,0.3);
-    border: 1px solid rgba(255,255,255,0.2);
-    animation: pulseCard 2s infinite;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(12px);
+    transition: all 0.3s ease;
 }
 
-    .feature-card h1 {
-        color: white;
-        font-size: 42px;
-        margin-bottom: 20px;
-    }
+.siren-card.alarm-active {
+    border-color: rgba(239, 68, 68, 0.6);
+    box-shadow: 0 0 60px rgba(239, 68, 68, 0.35);
+    background: rgba(239, 68, 68, 0.08);
+    animation: flashCard 1.2s infinite alternate;
+}
 
-    .feature-card p {
-        color: #f1f1f1;
-        font-size: 18px;
-        line-height: 1.6;
-    }
+@keyframes flashCard {
+    from { border-color: rgba(239, 68, 68, 0.3); }
+    to { border-color: rgba(239, 68, 68, 0.8); }
+}
 
-.feature-btn {
-    margin-top: 30px;
+.siren-icon-wrapper {
+    position: relative;
+    width: 110px;
+    height: 110px;
+    margin: 0 auto 24px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.siren-icon {
+    font-size: 56px;
+    z-index: 2;
+}
+
+.ripple-ring {
+    position: absolute;
     width: 100%;
-    padding: 18px;
-    border: none;
-    border-radius: 18px;
-    background: white;
-    color: #ff0844;
-    font-size: 20px;
-    font-weight: bold;
-    transition: 0.3s;
+    height: 100%;
+    border-radius: 50%;
+    border: 3px solid #ef4444;
+    animation: ripple 1.5s infinite;
 }
 
-    .feature-btn:hover {
-        transform: scale(1.05);
-    }
+.ripple-ring.r2 {
+    animation-delay: 0.75s;
+}
 
-@keyframes pulseCard {
+@keyframes ripple {
+    0% { transform: scale(0.8); opacity: 1; }
+    100% { transform: scale(1.8); opacity: 0; }
+}
 
-    0% {
-        transform: scale(1);
-    }
+.siren-title {
+    font-size: 28px;
+    font-weight: 800;
+    color: #f8fafc;
+    margin-bottom: 12px;
+}
 
-    50% {
-        transform: scale(1.02);
-    }
+.siren-desc {
+    color: #94a3b8;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 24px;
+}
 
-    100% {
-        transform: scale(1);
-    }
+.status-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    border-radius: 50px;
+    font-size: 13px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.06);
+    color: #94a3b8;
+    margin-bottom: 30px;
+}
+
+.status-indicator.sounding {
+    background: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.indicator-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #64748b;
+}
+
+.status-indicator.sounding .indicator-dot {
+    background: #ef4444;
+    box-shadow: 0 0 10px #ef4444;
+    animation: blink 0.6s infinite alternate;
+}
+
+@keyframes blink {
+    from { opacity: 0.3; }
+    to { opacity: 1; }
+}
+
+.action-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.siren-btn {
+    width: 100%;
+    padding: 16px;
+    border-radius: 16px;
+    border: none;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.siren-btn.start {
+    background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+    color: white;
+    box-shadow: 0 10px 25px rgba(239, 68, 68, 0.4);
+}
+
+.siren-btn.start:hover {
+    transform: scale(1.02);
+    box-shadow: 0 15px 35px rgba(239, 68, 68, 0.6);
+}
+
+.siren-btn.stop {
+    background: #334155;
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.siren-btn.stop:hover {
+    background: #475569;
+}
+
+.back-link {
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 14px;
+    margin-top: 6px;
+    transition: 0.2s;
+}
+
+.back-link:hover {
+    color: #c084fc;
 }

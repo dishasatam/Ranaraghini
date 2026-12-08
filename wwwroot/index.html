@@ -12,11 +12,17 @@
     <link rel="icon" href="data:,">
 </head>
 
-<body>
+<body style="margin: 0; padding: 0; background: #080314; color: #ffffff; min-height: 100vh;">
 
     <div class="status-bar-safe-area"></div>
 
-    <div id="app">Loading...</div>
+    <div id="app">
+        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; font-family: sans-serif;">
+            <div style="font-size: 40px; margin-bottom: 20px;">🛡️</div>
+            <div style="font-size: 24px; font-weight: bold; color: #ff4da6; margin-bottom: 10px;">RANARAGHINI</div>
+            <div style="font-size: 15px; color: #94a3b8;">Loading safety dashboard...</div>
+        </div>
+    </div>
 
     <div id="blazor-error-ui">
         An unhandled error has occurred.
@@ -24,7 +30,7 @@
         <a class="dismiss">🗙</a>
     </div>
 
-    <script src="_framework/blazor.webview.js" autostart="false"></script>
+    <script src="_framework/blazor.webview.js"></script>
 
 </body>
 

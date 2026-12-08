@@ -1,82 +1,161 @@
-﻿.settings-container {
-    min-height: 100vh;
-    padding: 30px;
-    background: linear-gradient(135deg, #f5f7fa, #eef2ff);
+.settings-container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 30px 20px 60px 20px;
 }
 
 .settings-header {
     text-align: center;
-    margin-bottom: 40px;
+    margin-bottom: 28px;
 }
 
-    .settings-header h1 {
-        font-size: 42px;
-        font-weight: bold;
-        color: #111827;
-    }
+.header-icon {
+    font-size: 44px;
+    margin-bottom: 8px;
+}
 
-    .settings-header p {
-        color: gray;
-        font-size: 18px;
-    }
+.page-title {
+    font-size: 32px;
+    font-weight: 800;
+    color: #f8fafc;
+    margin-bottom: 8px;
+}
+
+.page-desc {
+    color: #94a3b8;
+    font-size: 15px;
+    max-width: 550px;
+    margin: 0 auto;
+    line-height: 1.5;
+}
+
+.saved-banner {
+    background: rgba(34, 197, 94, 0.15);
+    border: 1px solid rgba(34, 197, 94, 0.4);
+    color: #86efac;
+    padding: 12px 18px;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    text-align: center;
+}
 
 .settings-card {
-    max-width: 800px;
-    margin: auto;
-    background: white;
-    border-radius: 25px;
-    padding: 30px;
-    box-shadow: 0 10px 35px rgba(0,0,0,0.1);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 26px;
+    padding: 24px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
 }
 
-.setting-item {
+.setting-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 22px 0;
-    border-bottom: 1px solid #eee;
+    padding: 18px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    gap: 16px;
 }
 
-    .setting-item:last-child {
-        border-bottom: none;
-    }
+.setting-row:last-of-type {
+    border-bottom: none;
+    margin-bottom: 10px;
+}
 
-    .setting-item h3 {
-        margin: 0;
-        font-size: 20px;
-        color: #111827;
-    }
+.setting-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
 
-    .setting-item p {
-        margin-top: 5px;
-        color: gray;
-        font-size: 14px;
-    }
+.setting-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #f8fafc;
+}
 
-    .setting-item input[type="checkbox"] {
-        width: 24px;
-        height: 24px;
-        accent-color: #ff4d6d;
-        cursor: pointer;
-    }
+.setting-desc {
+    font-size: 13px;
+    color: #94a3b8;
+    line-height: 1.4;
+}
 
-@media(max-width: 768px) {
+/* CUSTOM IOS/MATERIAL SWITCH */
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 52px;
+    height: 30px;
+    flex-shrink: 0;
+}
 
-    .settings-container {
-        padding: 20px;
-    }
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
 
-    .settings-card {
-        padding: 20px;
-    }
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(255, 255, 255, 0.15);
+    transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 34px;
+}
 
-    .setting-item {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 15px;
-    }
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 22px;
+    width: 22px;
+    left: 4px;
+    bottom: 4px;
+    background-color: white;
+    transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 50%;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+}
 
-        .setting-item input[type="checkbox"] {
-            align-self: flex-end;
-        }
+input:checked + .slider {
+    background: linear-gradient(135deg, #a855f7, #ec4899);
+}
+
+input:checked + .slider:before {
+    transform: translateX(22px);
+}
+
+.save-btn {
+    width: 100%;
+    padding: 16px;
+    border-radius: 16px;
+    border: none;
+    background: linear-gradient(135deg, #a855f7, #7c3aed);
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 15px;
+    transition: 0.2s;
+    box-shadow: 0 10px 25px rgba(168, 85, 247, 0.3);
+}
+
+.save-btn:hover {
+    transform: scale(1.01);
+}
+
+.back-link {
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 14px;
+}
+.back-link:hover { color: #c084fc; }
+
+@media (max-width: 600px) {
+    .page-title { font-size: 26px; }
+    .setting-title { font-size: 15px; }
 }

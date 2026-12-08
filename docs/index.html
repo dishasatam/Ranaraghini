@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Ranaraghini - Women Safety &amp; Emergency Assistance (Live Responsive Demo)</title>
+    <meta name="description" content="Interactive laptop and mobile responsive demo of Ranaraghini Women Safety App featuring Voice SOS, Priority Family Calling, 3x Power Button Distress Trigger, Live GPS Tracking, and Emergency Siren." />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="icon" type="image/jpeg" href="images/logo.jpg" />
+</head>
+<body>
+
+    <!-- TOP DEMO BAR (Allows switching Laptop & Mobile view on desktop + testing Power Button Voice SOS) -->
+    <div class="demo-bar">
+        <div class="demo-bar-left">
+            <span class="demo-live-pill">
+                <span class="demo-live-dot"></span>
+                LIVE DEMO
+            </span>
+            <span class="demo-bar-title">Ranaraghini Women Safety App &bull; Responsive Laptop &amp; Mobile</span>
+        </div>
+
+        <div class="demo-bar-actions">
+            <div class="demo-viewport-switch" title="Preview Responsive Views">
+                <button type="button" class="demo-btn active" id="btnLaptopView">💻 Laptop</button>
+                <button type="button" class="demo-btn" id="btnMobileView">📱 Mobile</button>
+            </div>
+            <button type="button" class="demo-btn power-btn" id="btnDemoPowerSos" title="Simulate 3x Power Button Click Voice SOS">
+                🔘 3x Power SOS
+            </button>
+        </div>
+    </div>
+
+    <!-- RESPONSIVE APP STAGE -->
+    <div class="demo-stage">
+        <div class="app-frame">
+            <div class="phone-notch">
+                <span id="notchClock">14:45</span>
+                <span>📶 5G &bull; 🔋</span>
+            </div>
+
+            <div class="page">
+                <aside class="sidebar" id="sidebarMount"></aside>
+                <main class="main-content">
+                    <article class="content" id="viewMount"></article>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ROOT (PRIORITY CALLING CHAIN, VOICE PLAYBACK, ALERTS) -->
+    <div id="modalRoot"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

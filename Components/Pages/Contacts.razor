@@ -1,4 +1,4 @@
-﻿@page "/contacts"
+@page "/contacts"
 
 @using Ranaraghini.Models
 @using Ranaraghini.Data
@@ -7,138 +7,178 @@
 @inject SessionService SessionService
 @inject NavigationManager Navigation
 @inject AppDatabase Database
+@inject ICallService CallService
 
-<PageTitle>Trusted Contacts</PageTitle>
+<PageTitle>Emergency Contacts - Ranaraghini</PageTitle>
 
-<div class="contacts-page">
+<div class="contacts-container">
 
-    <h1 class="page-title">
-        Trusted Contacts
-    </h1>
+    <div class="contacts-header">
+        <div class="header-icon">👥</div>
+        <h1 class="page-title">Trusted Emergency Guardians</h1>
+        <p class="page-desc">Add up to 5 emergency contacts who will instantly receive your SOS GPS broadcast and phone calls during distress.</p>
+    </div>
 
-    <div class="contact-form">
+    <!-- ADD / EDIT CONTACT FORM -->
+    <div class="form-card">
+        <div class="form-title-row">
+            <h3>@(newContact.Id != 0 ? "✏️ Edit Emergency Contact" : "➕ Add New Guardian")</h3>
+            <span class="count-pill">@contacts.Count / 5 Contacts</span>
+        </div>
 
-        <input type="text"
-               placeholder="Full Name"
-               @bind="newContact.Name"
-               maxlength="50" />
+        <div class="form-grid">
+            <div class="input-field">
+                <label>Guardian Name</label>
+                <input type="text" placeholder="e.g. Mom, Brother, Sister" @bind="newContact.Name" maxlength="50" />
+            </div>
 
-        <input type="tel"
-               placeholder="Phone Number"
-               @bind="newContact.PhoneNumber"
-               maxlength="10" />
+            <div class="input-field">
+                <label>Phone Number (10 Digits)</label>
+                <input type="tel" placeholder="e.g. 9876543210" @bind="newContact.PhoneNumber" maxlength="10" />
+            </div>
 
-        <input type="text"
-               placeholder="Relationship"
-               @bind="newContact.Relationship"
-               maxlength="30" />
+            <div class="input-field">
+                <label>Relationship</label>
+                <input type="text" placeholder="e.g. Parent, Friend, Colleague" @bind="newContact.Relationship" maxlength="30" />
+            </div>
 
-        <input type="number"
-               placeholder="Priority (1 Highest)"
-               @bind="newContact.Priority" />
-
-        <button class="save-btn"
-                @onclick="SaveContact">
-            Save Contact
-        </button>
+            <div class="input-field">
+                <label>Call Priority (1 = First to be called)</label>
+                <input type="number" placeholder="1 to 5" min="1" max="5" @bind="newContact.Priority" />
+            </div>
+        </div>
 
         @if (!string.IsNullOrEmpty(errorMessage))
         {
-            <p class="error-text">@errorMessage</p>
+            <div class="error-banner">⚠️ @errorMessage</div>
         }
 
+        <div class="form-actions">
+            <button class="save-btn" @onclick="SaveContact">
+                @(newContact.Id != 0 ? "💾 Update Guardian" : "➕ Save Emergency Contact")
+            </button>
+            @if (newContact.Id != 0)
+            {
+                <button class="cancel-btn" @onclick="CancelEdit">
+                    Cancel
+                </button>
+            }
+        </div>
     </div>
 
-    <div class="contacts-list">
+    <!-- CONTACTS LIST -->
+    <div class="contacts-section">
+        <h3 class="section-title">Registered Guardians (@contacts.Count)</h3>
 
-        @foreach (var contact in contacts)
+        @if (contacts.Count == 0)
         {
-            <div class="contact-card">
-
-                <h3>@contact.Name</h3>
-
-                <p>@contact.PhoneNumber</p>
-
-                <span>@contact.Relationship</span>
-
-                <button class="btn btn-warning"
-                        @onclick="() => EditContact(contact)">
-
-                    Edit
-
+            <div class="empty-contacts">
+                <span class="empty-icon">🛡️</span>
+                <h4>No Emergency Guardians Registered Yet</h4>
+                <p>Use the form above to add your primary trusted contacts, or tap below to load sample demo contacts.</p>
+                <button class="seed-btn" @onclick="AddDemoContacts">
+                    ⚡ Load Demo Contacts (Instant Test)
                 </button>
-                <button class="delete-btn"
-                        @onclick="() => DeleteContact(contact)">
-                    Delete
-                </button>
-
             </div>
         }
+        else
+        {
+            <div class="contacts-grid">
+                @foreach (var contact in contacts.OrderBy(x => x.Priority))
+                {
+                    <div class="contact-card">
+                        <div class="card-top">
+                            <div class="avatar-circle">
+                                @(contact.Name.Length > 0 ? contact.Name.Substring(0, 1).ToUpper() : "👤")
+                            </div>
+                            <div class="contact-main">
+                                <div class="name-priority">
+                                    <h4 class="contact-name">@contact.Name</h4>
+                                    <span class="priority-badge">Priority @contact.Priority</span>
+                                </div>
+                                <span class="contact-relation">@contact.Relationship</span>
+                            </div>
+                        </div>
 
+                        <div class="contact-phone-bar">
+                            <span class="phone-icon">📞</span>
+                            <span class="phone-digits">@contact.PhoneNumber</span>
+                        </div>
+
+                        <div class="card-buttons">
+                            <button class="card-btn dial" @onclick="() => CallContact(contact.PhoneNumber)" title="Test Call">
+                                📞 Call
+                            </button>
+                            <button class="card-btn edit" @onclick="() => EditContact(contact)" title="Edit Guardian">
+                                ✏️ Edit
+                            </button>
+                            <button class="card-btn delete" @onclick="() => DeleteContact(contact)" title="Remove Guardian">
+                                🗑️ Delete
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="text-center mt-4">
+        <NavLink href="/" class="back-link">&larr; Back to Home</NavLink>
     </div>
 
 </div>
 
 @code {
-
     private List<EmergencyContact> contacts = new();
-
-    private EmergencyContact newContact = new();
-
+    private EmergencyContact newContact = new() { Priority = 1 };
     private string errorMessage = "";
 
     protected override async Task OnInitializedAsync()
     {
+        await LoadContacts();
+    }
+
+    private async Task LoadContacts()
+    {
         contacts = await Database.GetContactsAsync();
+        StateHasChanged();
     }
 
     private async Task SaveContact()
     {
         errorMessage = "";
 
-        // VALIDATION
-
         if (string.IsNullOrWhiteSpace(newContact.Name) ||
             string.IsNullOrWhiteSpace(newContact.PhoneNumber) ||
             string.IsNullOrWhiteSpace(newContact.Relationship))
         {
-            errorMessage = "All fields are required.";
+            errorMessage = "All guardian fields are required.";
             return;
         }
 
-        if (newContact.PhoneNumber.Length != 10)
+        if (newContact.PhoneNumber.Length != 10 || !newContact.PhoneNumber.All(char.IsDigit))
         {
-            errorMessage = "Phone number must be 10 digits.";
+            errorMessage = "Phone number must be exactly 10 digits.";
             return;
         }
 
-        if (!newContact.PhoneNumber.All(char.IsDigit))
-        {
-            errorMessage = "Phone number must contain only numbers.";
-            return;
-        }
-
-        if (contacts.Count >= 5)
+        if (newContact.Id == 0 && contacts.Count >= 5)
         {
             errorMessage = "Maximum 5 emergency contacts allowed.";
             return;
         }
 
+        if (newContact.Priority < 1) newContact.Priority = 1;
+
         await Database.SaveContactAsync(newContact);
+        await LoadContacts();
 
-        contacts = await Database.GetContactsAsync();
-
-        newContact = new EmergencyContact();
+        newContact = new EmergencyContact { Priority = contacts.Count + 1 };
     }
 
-    private async Task DeleteContact(EmergencyContact contact)
-    {
-        await Database.DeleteContactAsync(contact);
-
-        contacts = await Database.GetContactsAsync();
-    }
     private void EditContact(EmergencyContact contact)
     {
+        errorMessage = "";
         newContact = new EmergencyContact
         {
             Id = contact.Id,
@@ -146,17 +186,37 @@
             PhoneNumber = contact.PhoneNumber,
             Relationship = contact.Relationship,
             Priority = contact.Priority
-
         };
     }
-    protected override void OnInitialized()
-    {
-        bool loggedIn =
-            SessionService.IsLoggedIn();
 
-        if (!loggedIn)
+    private void CancelEdit()
+    {
+        errorMessage = "";
+        newContact = new EmergencyContact { Priority = contacts.Count + 1 };
+    }
+
+    private async Task DeleteContact(EmergencyContact contact)
+    {
+        await Database.DeleteContactAsync(contact);
+        await LoadContacts();
+    }
+
+    private void CallContact(string phoneNumber)
+    {
+        try
         {
-            Navigation.NavigateTo("/login");
+            CallService.MakePhoneCall(phoneNumber);
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Call error: {ex.Message}");
+        }
+    }
+
+    private async Task AddDemoContacts()
+    {
+        await Database.SaveContactAsync(new EmergencyContact { Name = "Mom (Primary)", PhoneNumber = "9876543210", Relationship = "Mother", Priority = 1 });
+        await Database.SaveContactAsync(new EmergencyContact { Name = "Brother", PhoneNumber = "9876543211", Relationship = "Brother", Priority = 2 });
+        await LoadContacts();
     }
 }

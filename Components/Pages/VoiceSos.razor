@@ -1,75 +1,133 @@
-﻿@page "/voicesos"
+@page "/voicesos"
 
 @using Ranaraghini.Services
+@using Ranaraghini.Data
+@using Ranaraghini.Models
 
 @inject SessionService SessionService
 @inject NavigationManager Navigation
+@inject AppDatabase Database
+@inject SosService SosService
+@inject ICallService CallService
 
-<PageTitle>Voice SOS</PageTitle>
+@implements IDisposable
 
-<div class="feature-page">
+<PageTitle>Voice SOS - Ranaraghini</PageTitle>
 
-    <div class="feature-card">
+<div class="voice-container">
 
-        <h1>🎤 Voice SOS</h1>
-
-        <p>
-            Activate SOS using voice command.
-        </p>
-
-        <div class="status-box">
-
-            <h3>Status</h3>
-
-            <h2>@status</h2>
-
+    <div class="voice-card">
+        <div class="mic-wrapper @(isListening ? "active" : "")">
+            <span class="mic-icon">🎤</span>
+            @if (isListening)
+            {
+                <div class="wave-ring w1"></div>
+                <div class="wave-ring w2"></div>
+            }
         </div>
 
-        <button class="feature-btn"
-                @onclick="StartVoice">
+        <h1 class="voice-title">Hands-Free Voice SOS</h1>
+        <p class="voice-desc">
+            Monitors audio for critical distress keywords such as <strong>"HELP"</strong>, <strong>"SAVE ME"</strong>, or <strong>"BACHAO"</strong> to trigger SOS automatically without touching your phone.
+        </p>
 
-            Start Listening
+        <!-- STATUS BOX -->
+        <div class="status-panel @(isListening ? "monitoring" : "")">
+            <span class="status-tag">STATUS</span>
+            <div class="status-main">@statusText</div>
+            
+            @if (isListening)
+            {
+                <div class="audio-bars">
+                    <span class="bar b1"></span>
+                    <span class="bar b2"></span>
+                    <span class="bar b3"></span>
+                    <span class="bar b4"></span>
+                    <span class="bar b5"></span>
+                </div>
+            }
+        </div>
 
-        </button>
+        <!-- ACTION BUTTONS -->
+        <div class="action-row">
+            @if (!isListening)
+            {
+                <button class="voice-btn start" @onclick="StartListening">
+                    🎙️ Start Voice Monitor
+                </button>
+            }
+            else
+            {
+                <button class="voice-btn test" @onclick="SimulateTrigger">
+                    🗣️ Simulate Saying "HELP!"
+                </button>
+                <button class="voice-btn stop" @onclick="StopListening">
+                    ⏹️ Stop Voice Monitor
+                </button>
+            }
 
+            <NavLink href="/" class="back-link">&larr; Back to Home</NavLink>
+        </div>
     </div>
 
 </div>
 
 @code {
-
-    private string status = "Ready";
-
-    private async Task StartVoice()
-    {
-        status = "🎤 Listening...";
-        StateHasChanged();
-
-        await Task.Delay(3000);
-
-        status = "🗣 Voice Detected : HELP";
-        StateHasChanged();
-
-        await Task.Delay(2000);
-
-        status = "🚨 SOS ACTIVATED";
-        StateHasChanged();
-
-        await Task.Delay(1000);
-
-        await Application.Current!.Windows[0].Page!.DisplayAlert(
-            "SOS Activated",
-            "Emergency alert triggered successfully.",
-            "OK");
-    }
+    private bool isListening = false;
+    private string statusText = "Voice detector is idle. Press Start to begin.";
 
     protected override void OnInitialized()
     {
-        bool loggedIn = SessionService.IsLoggedIn();
+        CallService.CallStateChanged += OnCallStateChanged;
+    }
 
-        if (!loggedIn)
+    private void OnCallStateChanged(EmergencyContact? contact)
+    {
+        InvokeAsync(() =>
         {
-            Navigation.NavigateTo("/login");
-        }
+            if (contact != null)
+            {
+                statusText = $"📞 Calling Priority {contact.Priority}: {contact.Name} ({contact.PhoneNumber})...";
+            }
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        CallService.CallStateChanged -= OnCallStateChanged;
+    }
+
+    private void StartListening()
+    {
+        isListening = true;
+        statusText = "🎧 Actively listening for 'HELP', 'SAVE ME', 'BACHAO'...";
+    }
+
+    private void StopListening()
+    {
+        isListening = false;
+        statusText = "Voice detector stopped.";
+    }
+
+    private async Task SimulateTrigger()
+    {
+        statusText = "🗣️ DETECTED: 'HELP' (Confidence 98%)";
+        StateHasChanged();
+        await Task.Delay(1200);
+
+        statusText = "🚨 ACTIVATING EMERGENCY SOS BROADCAST...";
+        StateHasChanged();
+
+        // Trigger real SOS dispatch (voice recording, GPS coordinates, SMS & call)
+        await SosService.TriggerEmergencySosAsync("Voice Distress Phrase 'HELP'", recordVoice: true);
+
+        await AlertHelper.ShowAlertAsync(
+            "Voice SOS Triggered!",
+            "Distress phrase detected. Emergency contacts notified, GPS coordinates dispatched, and voice audio recorded.",
+            "OK");
+
+        statusText = "✅ Alert dispatched. Resuming voice guard...";
+        StateHasChanged();
     }
 }

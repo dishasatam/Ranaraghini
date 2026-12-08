@@ -1,113 +1,71 @@
-﻿@page "/register"
+@page "/register"
 
 @using System.ComponentModel.DataAnnotations
 @using Ranaraghini.Models
 @using Ranaraghini.Data
+@using Ranaraghini.Services
 
 @inject AppDatabase Database
 @inject NavigationManager Navigation
 
-<PageTitle>Register</PageTitle>
+<PageTitle>Create Account - Ranaraghini</PageTitle>
 
 <div class="register-page">
 
-    <div class="register-overlay">
+    <div class="register-card">
 
-        <div class="register-card">
-
-            <!-- LOGO -->
-
-            <img src="images/logo.jpg"
-                 class="register-logo" />
-
+        <div class="register-header">
+            <img src="images/logo.jpg" class="register-logo" alt="Ranaraghini Logo" />
             <h1>Create Account</h1>
+            <p class="subtitle">Join the Ranaraghini safety network to safeguard your emergency contacts.</p>
+        </div>
 
-            <p class="register-subtitle">
-                Join Ranaraghini Safety Network
-            </p>
+        @if (!string.IsNullOrEmpty(feedbackMessage))
+        {
+            <div class="alert-box @(isError ? "error" : "success")">
+                @(isError ? "⚠️ " : "✅ ") @feedbackMessage
+            </div>
+        }
 
-            <!-- FORM -->
+        <EditForm Model="@registerModel" OnValidSubmit="HandleRegister">
+            <DataAnnotationsValidator />
 
-            <EditForm Model="@registerModel"
-                      OnValidSubmit="HandleRegister">
-
-                <DataAnnotationsValidator />
-
-                <ValidationSummary />
-
-                <!-- FULL NAME -->
-
-                <div class="input-group">
-
-                    <label>Full Name      </label>
-                   <br/>
-                    <InputText class="form-input"
-                               @bind-Value="registerModel.FullName"
-                               placeholder="Enter full name" />
-
-                </div>
-
-                <!-- EMAIL -->
-
-                <div class="input-group">
-
-                    <label>Email Address      </label>
-                    <br />
-                    <InputText class="form-input"
-                               @bind-Value="registerModel.Email"
-                               placeholder="Enter email address" />
-
-                </div>
-
-                <!-- PASSWORD -->
-
-                <div class="input-group">
-
-                    <label>Password      </label>
-                    <br />
-                    <InputText class="form-input"
-                               type="password"
-                               @bind-Value="registerModel.Password"
-                               placeholder="Enter password" />
-
-                </div>
-
-                <!-- CONFIRM PASSWORD -->
-
-                <div class="input-group">
-
-                    <label>Confirm Password</label>
-                    <br />
-                    <InputText class="form-input"
-                               type="password"
-                               @bind-Value="registerModel.ConfirmPassword"
-                               placeholder="Confirm password" />
-
-                </div>
-
-                <!-- BUTTON -->
-
-                <button type="submit"
-                        class="register-btn">
-
-                    Register
-
-                </button>
-
-            </EditForm>
-
-            <!-- LOGIN LINK -->
-
-            <div class="bottom-text">
-
-                Already have an account?
-
-                <NavLink href="/login">
-                    Login
-                </NavLink>
-
+            <div class="input-box">
+                <label>Full Name</label>
+                <InputText class="form-input" @bind-Value="registerModel.FullName" placeholder="e.g. Priya Sharma" />
+                <ValidationMessage For="@(() => registerModel.FullName)" class="validation-msg" />
             </div>
 
+            <div class="input-box">
+                <label>Email Address</label>
+                <InputText class="form-input" @bind-Value="registerModel.Email" placeholder="e.g. priya@example.com" />
+                <ValidationMessage For="@(() => registerModel.Email)" class="validation-msg" />
+            </div>
+
+            <div class="input-box">
+                <label>Password</label>
+                <InputText class="form-input" type="password" @bind-Value="registerModel.Password" placeholder="Minimum 6 characters" />
+                <ValidationMessage For="@(() => registerModel.Password)" class="validation-msg" />
+            </div>
+
+            <div class="input-box">
+                <label>Confirm Password</label>
+                <InputText class="form-input" type="password" @bind-Value="registerModel.ConfirmPassword" placeholder="Repeat password" />
+                <ValidationMessage For="@(() => registerModel.ConfirmPassword)" class="validation-msg" />
+            </div>
+
+            <button type="submit" class="register-btn">
+                📝 Complete Registration
+            </button>
+        </EditForm>
+
+        <div class="bottom-link">
+            Already have an account? 
+            <NavLink href="/login" class="login-highlight">Sign In</NavLink>
+        </div>
+
+        <div class="text-center mt-3">
+            <NavLink href="/" class="back-link">&larr; Return to Dashboard</NavLink>
         </div>
 
     </div>
@@ -115,28 +73,31 @@
 </div>
 
 @code {
-
     private RegisterModel registerModel = new();
+    private string feedbackMessage = "";
+    private bool isError = false;
 
     private async Task HandleRegister()
     {
-        // CHECK EXISTING EMAIL
+        feedbackMessage = "";
+        isError = false;
 
-        var existingUser =
-            await Database.GetUserByEmailAsync(
-                registerModel.Email);
-
-        if (existingUser != null)
+        if (registerModel.Password != registerModel.ConfirmPassword)
         {
-            await Application.Current.MainPage.DisplayAlert(
-                "Registration Failed",
-                "Email already registered.",
-                "OK");
-
+            isError = true;
+            feedbackMessage = "Passwords do not match.";
             return;
         }
 
-        // CREATE USER OBJECT
+        var existingUser = await Database.GetUserByEmailAsync(registerModel.Email);
+
+        if (existingUser != null)
+        {
+            isError = true;
+            feedbackMessage = "This email is already registered. Please login instead.";
+            await AlertHelper.ShowAlertAsync("Registration Failed", feedbackMessage, "OK");
+            return;
+        }
 
         UserAccount user = new()
         {
@@ -145,37 +106,30 @@
             Password = registerModel.Password
         };
 
-        // SAVE USER
-
         await Database.SaveUserAsync(user);
 
-        // SUCCESS MESSAGE
+        feedbackMessage = "Account registered successfully! Redirecting to login...";
+        StateHasChanged();
 
-        await Application.Current.MainPage.DisplayAlert(
-            "Success",
-            "Account created successfully",
-            "OK");
-
-        // GO LOGIN
+        await AlertHelper.ShowAlertAsync("Success", "Account created successfully. Please log in.", "OK");
 
         Navigation.NavigateTo("/login");
     }
 
     public class RegisterModel
     {
-        [Required]
+        [Required(ErrorMessage = "Full Name is required")]
         public string FullName { get; set; } = "";
 
-        [Required]
-        [EmailAddress]
+        [Required(ErrorMessage = "Email is required")]
+        [EmailAddress(ErrorMessage = "Invalid email format")]
         public string Email { get; set; } = "";
 
-        [Required]
-        [MinLength(6)]
+        [Required(ErrorMessage = "Password is required")]
+        [MinLength(6, ErrorMessage = "Password must be at least 6 characters")]
         public string Password { get; set; } = "";
 
-        [Compare(nameof(Password),
-            ErrorMessage = "Passwords do not match")]
+        [Required(ErrorMessage = "Please confirm your password")]
         public string ConfirmPassword { get; set; } = "";
     }
 }

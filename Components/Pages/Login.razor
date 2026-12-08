@@ -1,4 +1,4 @@
-﻿@page "/login"
+@page "/login"
 
 @using System.ComponentModel.DataAnnotations
 @using Ranaraghini.Services
@@ -9,78 +9,63 @@
 @inject SessionService SessionService
 @inject AppDatabase Database
 
-<PageTitle>Login</PageTitle>
+<PageTitle>Login - Ranaraghini</PageTitle>
 
 <div class="auth-page">
 
     <div class="auth-card">
 
-        <!-- LOGO -->
+        <!-- LOGO & HEADING -->
+        <div class="auth-header">
+            <img src="images/logo.jpg" class="auth-logo" alt="Ranaraghini Logo" />
+            <h1>Welcome Back</h1>
+            <p class="subtitle">Securely log in to manage your guardians and sync your safety preferences.</p>
+        </div>
 
-        <img src="images/logo.jpg"
-             class="auth-logo" />
-
-        <h1>Welcome Back</h1>
-
-        <p class="subtitle">
-            Login to continue your safety journey
-        </p>
+        @if (!string.IsNullOrEmpty(feedbackMessage))
+        {
+            <div class="alert-box @(isError ? "error" : "success")">
+                @(isError ? "⚠️ " : "✅ ") @feedbackMessage
+            </div>
+        }
 
         <!-- FORM -->
-
-        <EditForm Model="@loginModel"
-                  OnValidSubmit="HandleLogin">
-
+        <EditForm Model="@loginModel" OnValidSubmit="HandleLogin">
             <DataAnnotationsValidator />
 
-            <ValidationSummary />
-
-            <!-- EMAIL -->
-
             <div class="input-box">
-
-                <label>Email</label>
-
-                <InputText class="auth-input"
-                           @bind-Value="loginModel.Email"
-                           placeholder="Enter email" />
-
+                <label>Email Address</label>
+                <InputText class="auth-input" @bind-Value="loginModel.Email" placeholder="Enter your email" />
+                <ValidationMessage For="@(() => loginModel.Email)" class="validation-msg" />
             </div>
 
-            <!-- PASSWORD -->
-
             <div class="input-box">
-
                 <label>Password</label>
-
-                <InputText class="auth-input"
-                           type="password"
-                           @bind-Value="loginModel.Password"
-                           placeholder="Enter password" />
-
+                <InputText class="auth-input" type="password" @bind-Value="loginModel.Password" placeholder="Enter your password" />
+                <ValidationMessage For="@(() => loginModel.Password)" class="validation-msg" />
             </div>
 
-            <!-- BUTTON -->
-
-            <button type="submit"
-                    class="auth-btn">
-
-                Login
-
+            <button type="submit" class="auth-btn">
+                🔐 Login to Account
             </button>
-
         </EditForm>
 
-        <!-- REGISTER LINK -->
+        <!-- DEMO TEST LOGIN (ONE-CLICK) -->
+        <div class="demo-section">
+            <span class="or-divider">OR</span>
+            <button class="demo-login-btn" @onclick="QuickDemoLogin">
+                ⚡ Quick Demo Login (Instant Access)
+            </button>
+        </div>
 
+        <!-- BOTTOM LINKS -->
         <div class="bottom-link">
+            Don't have an account yet? 
+            <NavLink href="/register" class="register-highlight">Create Account</NavLink>
+        </div>
 
-            Don't have an account?
-
-            <NavLink href="/register">
-                Register
-            </NavLink>
-
+        <div class="text-center mt-3">
+            <NavLink href="/" class="back-link">&larr; Return to Dashboard</NavLink>
         </div>
 
     </div>
@@ -88,70 +73,77 @@
 </div>
 
 @code {
-
     private LoginModel loginModel = new();
+    private string feedbackMessage = "";
+    private bool isError = false;
 
     private async Task HandleLogin()
     {
-        var existingUser =
-             await Database.GetUserByEmailAsync(
-                 loginModel.Email);
+        feedbackMessage = "";
+        isError = false;
+
+        var existingUser = await Database.GetUserByEmailAsync(loginModel.Email);
 
         if (existingUser == null)
         {
-            await Application.Current.MainPage.DisplayAlert(
-                "Not Registered",
-                "Please register first.",
-                "OK");
-
+            isError = true;
+            feedbackMessage = "Account not found. Please register first or use Quick Demo Login.";
+            await AlertHelper.ShowAlertAsync("Not Registered", feedbackMessage, "OK");
             return;
         }
 
-        var user =
-            await Database.LoginUserAsync(
-                loginModel.Email,
-                loginModel.Password);
+        var user = await Database.LoginUserAsync(loginModel.Email, loginModel.Password);
 
         if (user == null)
         {
-            await Application.Current.MainPage.DisplayAlert(
-                "Login Failed",
-                "Incorrect password.",
-                "OK");
-
+            isError = true;
+            feedbackMessage = "Incorrect password. Please verify and try again.";
+            await AlertHelper.ShowAlertAsync("Login Failed", feedbackMessage, "OK");
             return;
         }
 
         // SAVE SESSION
-
         SessionService.SaveLogin(user.Email);
-        await Database.SaveLoginHistoryAsync(
-            new LoginHistory
+        await Database.SaveLoginHistoryAsync(new LoginHistory
+        {
+            Email = user.Email,
+            LoginTime = DateTime.Now
+        });
+
+        feedbackMessage = "Login successful! Redirecting...";
+        StateHasChanged();
+
+        await AlertHelper.ShowAlertAsync("Success", "Welcome back! Login successful.", "OK");
+
+        Navigation.NavigateTo("/", true);
+    }
+
+    private async Task QuickDemoLogin()
+    {
+        string demoEmail = "safety.user@ranaraghini.org";
+        var existing = await Database.GetUserByEmailAsync(demoEmail);
+        if (existing == null)
+        {
+            await Database.SaveUserAsync(new UserAccount
             {
-                Email = user.Email,
-                LoginTime = DateTime.Now
+                FullName = "Demo User",
+                Email = demoEmail,
+                Password = "demopassword"
             });
+        }
 
-        // SUCCESS
-
-        await Application.Current.MainPage.DisplayAlert(
-            "Success",
-            "Login successful",
-            "OK");
-
-        // GO HOME
-
-        Navigation.NavigateTo("/",true);
+        SessionService.SaveLogin(demoEmail);
+        await AlertHelper.ShowAlertAsync("Demo Access Granted", "Logged in as Demo User. All safety features are now active.", "OK");
+        Navigation.NavigateTo("/", true);
     }
 
     public class LoginModel
     {
-        [Required(ErrorMessage = "Email required")]
-        [EmailAddress(ErrorMessage = "Invalid email")]
+        [Required(ErrorMessage = "Email address is required")]
+        [EmailAddress(ErrorMessage = "Enter a valid email address")]
         public string Email { get; set; } = "";
 
-        [Required(ErrorMessage = "Password required")]
-        [MinLength(6)]
+        [Required(ErrorMessage = "Password is required")]
         public string Password { get; set; } = "";
     }
 }

@@ -1,6 +1,12 @@
 .vs/
+.idea/
 bin/
 obj/
+TestResults/
 *.user
 *.suo
 *.log
+*.apk
+*.aab
+*.db
+ranaraghini.db*

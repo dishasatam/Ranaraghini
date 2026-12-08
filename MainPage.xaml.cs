@@ -1,4 +1,4 @@
-﻿namespace Ranaraghini
+namespace Ranaraghini
 {
     public partial class MainPage : ContentPage
     {

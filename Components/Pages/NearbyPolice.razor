@@ -1,77 +1,143 @@
-﻿@page "/nearbypolice"
+@page "/nearbypolice"
 
 @using Ranaraghini.Services
 
 @inject SessionService SessionService
 @inject NavigationManager Navigation
 @inject LocationService LocationService
+@inject ICallService CallService
 
-<PageTitle>Nearby Police</PageTitle>
+<PageTitle>Nearby Police Stations - Ranaraghini</PageTitle>
 
-<div class="feature-page">
+<div class="police-container">
 
-    <div class="feature-card">
+    <div class="police-header">
+        <div class="header-icon">🚓</div>
+        <h1 class="page-title">Nearby Police Assistance</h1>
+        <p class="page-desc">Locate the closest law enforcement stations and connect directly to emergency control rooms.</p>
+    </div>
 
-        <h1>🚓 Nearby Police</h1>
+    <!-- MAIN ACTION CARD -->
+    <div class="action-card">
+        <div class="card-glow"></div>
+        <div class="card-content">
+            <span class="badge-radar">📡 LIVE GPS RADAR</span>
+            <h2>Find Nearest Police Stations</h2>
+            <p>Opens Google Maps centered on your current coordinates to show nearby police stations, contact numbers, and driving routes.</p>
+            
+            <button class="locate-btn @(isLoading ? "loading" : "")" @onclick="FindPolice" disabled="@isLoading">
+                <span>@(isLoading ? "Locating Stations..." : "🗺️ Open Map & Find Police Stations")</span>
+            </button>
+        </div>
+    </div>
 
-        <p>
-            Find nearby police stations instantly.
-        </p>
+    <!-- DIRECT POLICE HELPLINES -->
+    <div class="hotlines-panel">
+        <h3 class="panel-title">⚡ Instant Law Enforcement Dials</h3>
+        <div class="police-grid">
+            
+            <div class="police-tile">
+                <div class="tile-details">
+                    <span class="tile-badge">PRIMARY</span>
+                    <h4>Police Control Room</h4>
+                    <p>Immediate police response unit</p>
+                </div>
+                <button class="call-btn" @onclick="@(() => DialNumber("100"))">
+                    📞 Call 100
+                </button>
+            </div>
 
-        <button class="feature-btn"
-                @onclick="FindPolice">
+            <div class="police-tile">
+                <div class="tile-details">
+                    <span class="tile-badge emergency">ALL-IN-ONE</span>
+                    <h4>Emergency Response (ERSS)</h4>
+                    <p>Single national emergency number</p>
+                </div>
+                <button class="call-btn emergency" @onclick="@(() => DialNumber("112"))">
+                    📞 Call 112
+                </button>
+            </div>
 
-            Find Police
+            <div class="police-tile">
+                <div class="tile-details">
+                    <span class="tile-badge women">SPECIAL CELL</span>
+                    <h4>Women Police Helpline</h4>
+                    <p>Dedicated female officer dispatch</p>
+                </div>
+                <button class="call-btn women" @onclick="@(() => DialNumber("1091"))">
+                    📞 Call 1091
+                </button>
+            </div>
 
-        </button>
+            <div class="police-tile">
+                <div class="tile-details">
+                    <span class="tile-badge">POWER LINE</span>
+                    <h4>Women Power Line</h4>
+                    <p>Anti-harassment police assistance</p>
+                </div>
+                <button class="call-btn" @onclick="@(() => DialNumber("1090"))">
+                    📞 Call 1090
+                </button>
+            </div>
 
+        </div>
+    </div>
+
+    <div class="text-center mt-4">
+        <NavLink href="/" class="back-link">&larr; Back to Home</NavLink>
     </div>
 
 </div>
 
 @code {
+    private bool isLoading = false;
 
     private async Task FindPolice()
     {
         try
         {
-            var location =
-                await LocationService
-                .GetCurrentLocation();
+            isLoading = true;
+            StateHasChanged();
 
-            if (location == null)
+            var location = await LocationService.GetCurrentLocation();
+
+            string mapsUrl;
+            if (location != null && location.Latitude != 0)
             {
-                await Shell.Current.DisplayAlert(
-                    "Location Error",
-                    "Unable to get current location.",
-                    "OK");
-
-                return;
+                mapsUrl = $"https://www.google.com/maps/search/police+station/@{location.Latitude},{location.Longitude},14z";
+            }
+            else
+            {
+                mapsUrl = "https://www.google.com/maps/search/police+station+near+me";
             }
 
-            string mapsUrl =
-                $"https://www.google.com/maps/search/police+station/@{location.Latitude},{location.Longitude},15z";
-
-            await Launcher.OpenAsync(
-                new Uri(mapsUrl));
+            await Launcher.OpenAsync(new Uri(mapsUrl));
         }
         catch (Exception ex)
         {
-            await Shell.Current.DisplayAlert(
-                "Error",
-                ex.Message,
-                "OK");
+            await AlertHelper.ShowAlertAsync("Map Search", $"Opening default map search: {ex.Message}", "OK");
+            try
+            {
+                await Launcher.OpenAsync(new Uri("https://www.google.com/maps/search/police+station+near+me"));
+            }
+            catch { }
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
         }
     }
 
-    protected override void OnInitialized()
+    private void DialNumber(string number)
     {
-        bool loggedIn =
-            SessionService.IsLoggedIn();
-
-        if (!loggedIn)
+        try
         {
-            Navigation.NavigateTo("/login");
+            CallService.MakePhoneCall(number);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Call error: {ex.Message}");
         }
     }
 }

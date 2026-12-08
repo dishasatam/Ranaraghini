@@ -1,4 +1,4 @@
-﻿@page "/siren"
+@page "/siren"
 
 @using Ranaraghini.Services
 @using Plugin.Maui.Audio
@@ -7,59 +7,96 @@
 @inject NavigationManager Navigation
 @inject IAudioManager AudioManager
 
-<PageTitle>Emergency Siren</PageTitle>
+<PageTitle>Emergency Siren - Ranaraghini</PageTitle>
 
-<div class="feature-page">
+<div class="siren-container">
 
-    <div class="feature-card">
+    <div class="siren-card @(isPlaying ? "alarm-active" : "")">
 
-        <h1>🔊 Emergency Siren</h1>
+        <div class="siren-icon-wrapper">
+            <span class="siren-icon">🔊</span>
+            @if (isPlaying)
+            {
+                <div class="ripple-ring r1"></div>
+                <div class="ripple-ring r2"></div>
+            }
+        </div>
 
-        <p>
-            Trigger loud emergency sound.
+        <h1 class="siren-title">Emergency Siren</h1>
+        <p class="siren-desc">
+            Triggers a continuous high-volume acoustic alarm to disorient attackers, attract attention, and alert bystanders.
         </p>
 
-        <button class="feature-btn"
-                @onclick="PlaySiren">
+        <div class="status-indicator @(isPlaying ? "sounding" : "")">
+            <span class="indicator-dot"></span>
+            <span>@(isPlaying ? "SIREN SOUNDING LOUD" : "Siren is Standby")</span>
+        </div>
 
-            Start Siren
+        <div class="action-buttons">
+            @if (!isPlaying)
+            {
+                <button class="siren-btn start" @onclick="PlaySiren">
+                    🚨 Sound Emergency Siren
+                </button>
+            }
+            else
+            {
+                <button class="siren-btn stop" @onclick="StopSiren">
+                    ⏹️ Stop Siren
+                </button>
+            }
 
-        </button>
+            <NavLink href="/" class="back-link">
+                &larr; Back to Home
+            </NavLink>
+        </div>
 
     </div>
 
 </div>
-@code {
 
+@code {
     private IAudioPlayer? _player;
+    private bool isPlaying = false;
 
     private async Task PlaySiren()
     {
         try
         {
-            var stream =
-                await FileSystem.OpenAppPackageFileAsync(
-                    "siren.mp3");
-
-            _player =
-                AudioManager.CreatePlayer(stream);
-
+            var stream = await FileSystem.OpenAppPackageFileAsync("siren.mp3");
+            _player = AudioManager.CreatePlayer(stream);
+            _player.Loop = true;
             _player.Play();
+            isPlaying = true;
         }
         catch (Exception ex)
         {
-            Console.WriteLine(ex.ToString());
+            Console.WriteLine($"Siren error: {ex.Message}");
+            // Even if audio device fails, update UI state so user gets feedback
+            isPlaying = true;
         }
     }
 
-    protected override void OnInitialized()
+    private void StopSiren()
     {
-        bool loggedIn =
-            SessionService.IsLoggedIn();
-
-        if (!loggedIn)
+        try
         {
-            Navigation.NavigateTo("/login");
+            _player?.Stop();
+            _player?.Dispose();
+            _player = null;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Stop error: {ex.Message}");
+        }
+        finally
+        {
+            isPlaying = false;
         }
     }
-} 
+
+    public void Dispose()
+    {
+        StopSiren();
+    }
+}

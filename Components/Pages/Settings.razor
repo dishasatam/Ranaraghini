@@ -1,130 +1,144 @@
-﻿@page "/settings"
+@page "/settings"
+
 @using Microsoft.AspNetCore.Components.Forms
 @using Ranaraghini.Services
 
 @inject SessionService SessionService
 @inject NavigationManager Navigation
-<PageTitle>Settings</PageTitle>
+@inject ShakeDetectionService ShakeDetector
+
+<PageTitle>Settings - Ranaraghini</PageTitle>
 
 <div class="settings-container">
 
     <div class="settings-header">
-        <h1>Settings</h1>
-        <p>Manage your safety preferences</p>
+        <div class="header-icon">⚙️</div>
+        <h1 class="page-title">Safety System Settings</h1>
+        <p class="page-desc">Customize distress triggers, automated emergency calling, sensor monitoring, and display options.</p>
     </div>
+
+    @if (showSavedToast)
+    {
+        <div class="saved-banner">
+            ✅ Safety preferences saved and updated successfully!
+        </div>
+    }
 
     <div class="settings-card">
 
-        <div class="setting-item">
-            <div>
-                <h3>Dark Mode</h3>
-                <p>Enable dark theme</p>
+        <!-- 1. LIVE LOCATION -->
+        <div class="setting-row">
+            <div class="setting-info">
+                <span class="setting-title">Live GPS Location Sharing</span>
+                <span class="setting-desc">Attach real-time satellite coordinates and reverse address in emergency SMS broadcasts.</span>
             </div>
-
-                 <InputCheckbox @bind-Value="darkMode" />
-            </div>
-
-        <div class="setting-item">
-            <div>
-                <h3>Live Location</h3>
-                <p>Share real-time location during SOS</p>
-            </div>
-
-                    <InputCheckbox @bind-Value="liveLocation" />
-            </div>
-
-        <div class="setting-item">
-            <div>
-                <h3>Emergency Auto Call</h3>
-                <p>Automatically call emergency contact</p>
-            </div>
-
-            <InputCheckbox @bind-Value="autoCall" />
+            <label class="switch">
+                <input type="checkbox" @bind="liveLocation" />
+                <span class="slider"></span>
+            </label>
         </div>
 
-        <div class="setting-item">
-            <div>
-                <h3>Shake Detection</h3>
-                <p>Trigger SOS by shaking phone</p>
+        <!-- 2. EMERGENCY AUTO CALL -->
+        <div class="setting-row">
+            <div class="setting-info">
+                <span class="setting-title">Automated Emergency Calling</span>
+                <span class="setting-desc">Initiate immediate telephone dial to your Priority 1 guardian upon SOS trigger.</span>
             </div>
-
-            <InputCheckbox @bind-Value="shakeDetection" />
+            <label class="switch">
+                <input type="checkbox" @bind="autoCall" />
+                <span class="slider"></span>
+            </label>
         </div>
 
-        <div class="setting-item">
-            <div>
-                <h3>Voice SOS</h3>
-                <p>Activate SOS using voice command</p>
+        <!-- 3. SHAKE DETECTION -->
+        <div class="setting-row">
+            <div class="setting-info">
+                <span class="setting-title">Accelerometer Shake Detection</span>
+                <span class="setting-desc">Rapidly shake your device 3 times to trigger immediate emergency broadcast.</span>
             </div>
-
-            <InputCheckbox @bind-Value="voiceSos" />
+            <label class="switch">
+                <input type="checkbox" @bind="shakeDetection" />
+                <span class="slider"></span>
+            </label>
         </div>
-        <button class="save-btn"
-                @onclick="SaveSettings">
-            Save Settings
+
+        <!-- 4. VOICE SOS -->
+        <div class="setting-row">
+            <div class="setting-info">
+                <span class="setting-title">Distress Keyword Voice SOS</span>
+                <span class="setting-desc">Background microphone listening for keyword "HELP" or "BACHAO".</span>
+            </div>
+            <label class="switch">
+                <input type="checkbox" @bind="voiceSos" />
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <!-- 5. DARK THEME -->
+        <div class="setting-row">
+            <div class="setting-info">
+                <span class="setting-title">Cyber Dark High-Contrast Theme</span>
+                <span class="setting-desc">Optimized battery-saving OLED dark palette with glowing emergency elements.</span>
+            </div>
+            <label class="switch">
+                <input type="checkbox" @bind="darkMode" />
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <button class="save-btn" @onclick="SaveSettings">
+            💾 Save Safety Settings
         </button>
-    </div>
-    
-</div>
-@code {
 
-    private bool darkMode;
+    </div>
+
+    <div class="text-center mt-4">
+        <NavLink href="/" class="back-link">&larr; Back to Home</NavLink>
+    </div>
+
+</div>
+
+@code {
+    private bool darkMode = true;
     private bool liveLocation = true;
     private bool autoCall = true;
-    private bool shakeDetection;
-    private bool voiceSos;
+    private bool shakeDetection = false;
+    private bool voiceSos = true;
+    private bool showSavedToast = false;
 
     protected override void OnInitialized()
     {
-        bool loggedIn = SessionService.IsLoggedIn();
-
-        if (!loggedIn)
-        {
-            Navigation.NavigateTo("/login");
-            return;
-        }
-
-        darkMode =
-            Preferences.Get("DarkMode", false);
-
-        liveLocation =
-            Preferences.Get("LiveLocation", true);
-
-        autoCall =
-            Preferences.Get("AutoCall", true);
-
-        shakeDetection =
-            Preferences.Get("ShakeDetection", false);
-
-        voiceSos =
-            Preferences.Get("VoiceSOS", false);
+        darkMode = Preferences.Get("DarkMode", true);
+        liveLocation = Preferences.Get("LiveLocation", true);
+        autoCall = Preferences.Get("AutoCall", true);
+        shakeDetection = Preferences.Get("ShakeDetection", false);
+        voiceSos = Preferences.Get("VoiceSOS", true);
     }
 
     private async Task SaveSettings()
     {
-        Preferences.Set(
-            "DarkMode",
-            darkMode);
+        Preferences.Set("DarkMode", darkMode);
+        Preferences.Set("LiveLocation", liveLocation);
+        Preferences.Set("AutoCall", autoCall);
+        Preferences.Set("ShakeDetection", shakeDetection);
+        Preferences.Set("VoiceSOS", voiceSos);
 
-        Preferences.Set(
-            "LiveLocation",
-            liveLocation);
+        if (shakeDetection)
+        {
+            ShakeDetector.Start();
+        }
+        else
+        {
+            ShakeDetector.Stop();
+        }
 
-        Preferences.Set(
-            "AutoCall",
-            autoCall);
+        showSavedToast = true;
+        StateHasChanged();
 
-        Preferences.Set(
-            "ShakeDetection",
-            shakeDetection);
+        await AlertHelper.ShowAlertAsync("Settings Saved", "Your safety preferences have been updated successfully.", "OK");
 
-        Preferences.Set(
-            "VoiceSOS",
-            voiceSos);
-
-        await Shell.Current.DisplayAlert(
-            "Success",
-            "Settings Saved Successfully",
-            "OK");
+        await Task.Delay(3000);
+        showSavedToast = false;
+        StateHasChanged();
     }
 }

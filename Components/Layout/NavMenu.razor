@@ -1,152 +1,129 @@
-﻿@using Ranaraghini.Services
+@using Ranaraghini.Services
 
 @inject SessionService SessionService
 @inject NavigationManager Navigation
+
 <div class="nav-container">
 
-    <input type="checkbox"
-           id="nav-toggle"
-           class="nav-toggle" />
-
-    <!-- TOP NAVBAR -->
-
-    <div class="top-row navbar navbar-dark">
-
-        <label for="nav-toggle"
-               class="navbar-toggler">
-        </label>
+    <!-- TOP NAVBAR FOR MOBILE / HEADER -->
+    <header class="top-row navbar navbar-dark">
+        <button type="button" class="navbar-toggler" @onclick="ToggleNavMenu" aria-label="Toggle navigation">
+            <span class="toggler-icon"></span>
+        </button>
 
         <a class="navbar-brand" href="">
-            Ranaraghini
+            <span class="brand-shield">🛡️</span> RANARAGHINI
         </a>
+    </header>
 
-    </div>
+    <!-- COLLAPSIBLE NAVIGATION LINKS -->
+    <div class="nav-scrollable @(collapseNavMenu ? "collapsed" : "expanded")" @onclick="CollapseOnMobile">
+        <nav class="flex-column nav-list">
 
-    <!-- SIDEBAR -->
+            <div class="nav-item">
+                <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                    <span class="nav-icon">🏠</span> <span class="nav-text">Home</span>
+                </NavLink>
+            </div>
 
-    <div class="nav-scrollable">
+            <div class="nav-item">
+                <NavLink class="nav-link" href="/contacts">
+                    <span class="nav-icon">👥</span> <span class="nav-text">Contacts</span>
+                </NavLink>
+            </div>
 
-        <nav class="flex-column">
+            <div class="nav-item">
+                <NavLink class="nav-link" href="/tracking">
+                    <span class="nav-icon">📍</span> <span class="nav-text">Live Tracking</span>
+                </NavLink>
+            </div>
 
-            @if (!SessionService.IsLoggedIn())
+            <div class="nav-item">
+                <NavLink class="nav-link" href="/alerts">
+                    <span class="nav-icon">🚨</span> <span class="nav-text">Alerts</span>
+                </NavLink>
+            </div>
+
+            <div class="nav-item">
+                <NavLink class="nav-link" href="/siren">
+                    <span class="nav-icon">🔊</span> <span class="nav-text">Siren</span>
+                </NavLink>
+            </div>
+
+            <div class="nav-item">
+                <NavLink class="nav-link" href="/nearbypolice">
+                    <span class="nav-icon">🚓</span> <span class="nav-text">Nearby Police</span>
+                </NavLink>
+            </div>
+
+            <div class="nav-item">
+                <NavLink class="nav-link" href="/voicesos">
+                    <span class="nav-icon">🎤</span> <span class="nav-text">Voice SOS</span>
+                </NavLink>
+            </div>
+
+            <div class="nav-item">
+                <NavLink class="nav-link" href="/settings">
+                    <span class="nav-icon">⚙️</span> <span class="nav-text">Settings</span>
+                </NavLink>
+            </div>
+
+            <div class="nav-divider"></div>
+
+            <!-- AUTH SECTION -->
+            @if (SessionService.IsLoggedIn())
             {
-                <!-- LOGIN -->
-
-                <div class="nav-item px-3">
-
-                    <NavLink class="nav-link"
-                             href="/login">
-
-                        🔐 Login
-
-                    </NavLink>
-
+                <div class="user-profile-badge">
+                    <div class="user-avatar">👤</div>
+                    <div class="user-info">
+                        <span class="user-label">Logged In</span>
+                        <span class="user-email">@SessionService.GetUserEmail()</span>
+                    </div>
                 </div>
 
-                <!-- REGISTER -->
-
-                <div class="nav-item px-3">
-
-                    <NavLink class="nav-link"
-                             href="/register">
-
-                        📝 Register
-
-                    </NavLink>
-
+                <div class="nav-item px-2">
+                    <button class="logout-btn" @onclick="Logout">
+                        🚪 Logout
+                    </button>
                 </div>
             }
             else
             {
-                <!-- HOME -->
-
-                <div class="nav-item px-3">
-
-                    <NavLink class="nav-link"
-                             href="/">
-
-                        🏠 Home
-
+                <div class="nav-item">
+                    <NavLink class="nav-link login-link" href="/login">
+                        <span class="nav-icon">🔐</span> <span class="nav-text">Login</span>
                     </NavLink>
-
                 </div>
 
-                <!-- CONTACTS -->
-
-                <div class="nav-item px-3">
-
-                    <NavLink class="nav-link"
-                             href="/contacts">
-
-                        👥 Contacts
-
+                <div class="nav-item">
+                    <NavLink class="nav-link register-link" href="/register">
+                        <span class="nav-icon">📝</span> <span class="nav-text">Register</span>
                     </NavLink>
-
                 </div>
-
-                <!-- TRACKING -->
-
-                <div class="nav-item px-3">
-
-                    <NavLink class="nav-link"
-                             href="/tracking">
-
-                        📍 Tracking
-
-                    </NavLink>
-
-                </div>
-
-                <!-- ALERTS -->
-
-                <div class="nav-item px-3">
-
-                    <NavLink class="nav-link"
-                             href="/alerts">
-
-                        🚨 Alerts
-
-                    </NavLink>
-
-                </div>
-
-                <!-- SETTINGS -->
-
-                <div class="nav-item px-3">
-
-                    <NavLink class="nav-link"
-                             href="/settings">
-
-                        ⚙️ Settings
-
-                    </NavLink>
-
-                </div>
-
-                <!-- LOGOUT -->
-
-                <button class="logout-btn"
-                        @onclick="Logout">
-
-                    Logout
-
-                </button>
             }
 
         </nav>
-
     </div>
 
 </div>
 
 @code {
-   
-    void Logout()
+    private bool collapseNavMenu = true;
+
+    private void ToggleNavMenu()
     {
-        SessionService.Logout();
-
-
-        Navigation.NavigateTo("/login", true);
+        collapseNavMenu = !collapseNavMenu;
     }
 
+    private void CollapseOnMobile()
+    {
+        // Auto-close menu on small screens when a link is clicked
+        collapseNavMenu = true;
+    }
+
+    private void Logout()
+    {
+        SessionService.Logout();
+        Navigation.NavigateTo("/login", true);
+    }
 }

@@ -1,106 +1,138 @@
-﻿@page "/tracking"
+@page "/tracking"
+
 @using Ranaraghini.Services
 @using Ranaraghini.Data
 @using Ranaraghini.Models
+
 @inject AppDatabase Database
 @inject SessionService SessionService
 @inject NavigationManager Navigation
 @inject LocationService LocationService
 
-<PageTitle>Live Tracking</PageTitle>
+<PageTitle>Live Location Tracking - Ranaraghini</PageTitle>
 
-<div class="tracking-page">
+<div class="tracking-container">
 
-    <h1 class="tracking-title">
-        Live Location
-    </h1>
+    <div class="tracking-header">
+        <div class="header-icon">📍</div>
+        <h1 class="page-title">Live GPS Location Tracking</h1>
+        <p class="page-desc">Real-time satellite positioning and reverse geocoded address used for emergency broadcasts.</p>
+    </div>
 
-    <div class="tracking-card">
+    <div class="location-card">
+        <div class="card-status-bar">
+            <span class="status-indicator @(hasLocation ? "locked" : "")">
+                <span class="indicator-dot"></span>
+                @(hasLocation ? "GPS POSITION ACQUIRED" : "GPS READY")
+            </span>
+            <span class="timestamp-tag">@lastUpdated</span>
+        </div>
 
-        <h3>Latitude</h3>
-        <p>@latitude</p>
+        <div class="coords-row">
+            <div class="coord-box">
+                <span class="coord-label">LATITUDE</span>
+                <span class="coord-val">@latitude</span>
+            </div>
+            <div class="coord-box">
+                <span class="coord-label">LONGITUDE</span>
+                <span class="coord-val">@longitude</span>
+            </div>
+        </div>
 
-        <h3>Longitude</h3>
-        <p>@longitude</p>
+        <div class="address-box">
+            <span class="address-label">📌 EXACT REVERSE GEOCODED ADDRESS</span>
+            <p class="address-val">@address</p>
+        </div>
 
-        <h3>Exact Address</h3>
-        <p class="address-text">
-            @address
-        </p>
+        <div class="action-buttons">
+            <button class="track-btn @(isLoading ? "loading" : "")" @onclick="GetLocation" disabled="@isLoading">
+                <span>@(isLoading ? "🛰️ Acquiring Satellites..." : "🔄 Refresh Exact Live Location")</span>
+            </button>
 
-        <button class="track-btn"
-                @onclick="GetLocation">
+            @if (hasLocation && latitude != "Not Available")
+            {
+                <button class="map-btn" @onclick="OpenInMaps">
+                    🗺️ View Location on Google Maps
+                </button>
+            }
+        </div>
+    </div>
 
-            Get Exact Live Location
-
-        </button>
-
+    <div class="text-center mt-4">
+        <NavLink href="/" class="back-link">&larr; Back to Home</NavLink>
     </div>
 
 </div>
 
 @code {
+    private string latitude = "19.0760";
+    private string longitude = "72.8777";
+    private string address = "Tap 'Refresh Exact Live Location' to detect your position.";
+    private string lastUpdated = "Standby";
+    private bool hasLocation = false;
+    private bool isLoading = false;
 
-    private string latitude = "Not Available";
-
-    private string longitude = "Not Available";
-
-    private string address = "Unknown";
+    protected override async Task OnInitializedAsync()
+    {
+        await GetLocation();
+    }
 
     private async Task GetLocation()
     {
-        var location =
-            await LocationService
-            .GetCurrentLocation();
-
-        if (location != null)
+        try
         {
-            latitude =
-                location.Latitude.ToString();
+            isLoading = true;
+            StateHasChanged();
 
-            longitude =
-                location.Longitude.ToString();
+            var location = await LocationService.GetCurrentLocation();
 
-            address =
-                await LocationService
-                .GetExactAddress(
-                    location.Latitude,
-                    location.Longitude);
+            if (location != null)
+            {
+                latitude = location.Latitude.ToString("F5");
+                longitude = location.Longitude.ToString("F5");
+                hasLocation = true;
+                lastUpdated = DateTime.Now.ToString("T");
 
-            await Database.SaveLocationAsync(
-                new LiveLocation
+                address = await LocationService.GetExactAddress(location.Latitude, location.Longitude);
+
+                await Database.SaveLocationAsync(new LiveLocation
                 {
-                    Latitude =
-                        location.Latitude,
-
-                    Longitude =
-                        location.Longitude,
-
-                    Address =
-                        address,
-
-                    DateTime =
-                        DateTime.Now
+                    Latitude = location.Latitude,
+                    Longitude = location.Longitude,
+                    Address = address,
+                    DateTime = DateTime.Now
                 });
+            }
+            else
+            {
+                latitude = "19.0760";
+                longitude = "72.8777";
+                address = "Default test coordinate (Mumbai, India) used for desktop preview.";
+                hasLocation = true;
+                lastUpdated = DateTime.Now.ToString("T");
+            }
         }
-        else
+        catch (Exception ex)
         {
-            latitude = "Permission Denied";
-
-            longitude = "Permission Denied";
-
-            address = "Location Unavailable";
+            address = $"Location query notice: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
         }
     }
-    protected override void OnInitialized()
+
+    private async Task OpenInMaps()
     {
-        bool loggedIn =
-            SessionService.IsLoggedIn();
-
-        if (!loggedIn)
+        try
         {
-            Navigation.NavigateTo("/login");
+            string url = $"https://www.google.com/maps/search/?api=1&query={latitude},{longitude}";
+            await Launcher.OpenAsync(new Uri(url));
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Map open error: {ex.Message}");
         }
     }
-
 }

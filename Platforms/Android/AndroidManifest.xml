@@ -3,22 +3,29 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
 	<!-- INTERNET -->
-
 	<uses-permission android:name="android.permission.INTERNET" />
 
 	<!-- LOCATION -->
-
 	<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 	<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+	<uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
 	<!-- PHONE -->
-
 	<uses-permission android:name="android.permission.CALL_PHONE"/>
 	<uses-permission android:name="android.permission.READ_PHONE_STATE" />
 
 	<!-- SMS -->
-
 	<uses-permission android:name="android.permission.SEND_SMS" />
+	<uses-permission android:name="android.permission.READ_SMS" />
+
+	<!-- AUDIO RECORDING (VOICE SOS) -->
+	<uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+	<!-- HARDWARE SENSORS & SYSTEM -->
+	<uses-permission android:name="android.permission.VIBRATE" />
+	<uses-permission android:name="android.permission.WAKE_LOCK" />
+	<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
 	<application
 		android:allowBackup="true"
